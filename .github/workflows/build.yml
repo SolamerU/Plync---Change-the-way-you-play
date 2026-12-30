@@ -1,4 +1,4 @@
-name: Build Windows Executables
+name: Build Windows Release
 
 on:
   push:
@@ -40,15 +40,20 @@ jobs:
       - name: Install dependencies
         run: |
           python -m pip install --upgrade pip
-          pip install -r requirements.txt
-          pip install pygame-ce
+          if (Test-Path requirements.txt) { pip install -r requirements.txt }
+          pip install pyinstaller
 
-      - name: Build Plync.exe (${{ matrix.name }})
+      - name: Build Executable
         run: |
-          pyinstaller --noconfirm --onefile --windowed --hidden-import=setup --add-data "assets;assets" --add-data "sounds;sounds" --name "Plync-win-${{ matrix.name }}" main.py
+          pyinstaller --noconfirm --onefile --windowed --hidden-import=setup --add-data "assets;assets" --add-data "sounds;sounds" --name "Plync" main.py
+
+      - name: Package Zip
+        shell: pwsh
+        run: |
+          Compress-Archive -Path dist/Plync.exe -DestinationPath "Plync-${{ matrix.name }}.zip" -Force
 
       - name: Upload to Release
         if: startsWith(github.ref, 'refs/tags/')
         uses: softprops/action-gh-release@v2
         with:
-          files: dist/Plync-win-${{ matrix.name }}.exe
+          files: Plync-${{ matrix.name }}.zip
