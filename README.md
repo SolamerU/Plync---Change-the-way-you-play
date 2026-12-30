@@ -1,4 +1,4 @@
-🎮 Plync (Ver 1.0)
+# 🎮 Plync (Ver 1.0)
 
 Plync is a Windows desktop application designed to promote healthy PC gaming habits by managing playtime and enforcing scheduled breaks.
 When the allotted gaming time expires, Plync gracefully closes open windows, terminates active games, locks the screen for the duration of the break, and optionally notifies parents via email whenever games are installed or uninstalled.
