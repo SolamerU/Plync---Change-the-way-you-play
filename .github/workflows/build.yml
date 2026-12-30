@@ -34,29 +34,29 @@ jobs:
       - name: Set up Python (${{ matrix.arch }})
         uses: actions/setup-python@v5
         with:
-          python-version: '3.12'
+          python-version: '3.11'
           architecture: ${{ matrix.arch }}
 
       - name: Install dependencies
         shell: pwsh
         run: |
           python -m pip install --upgrade pip
-          if (Test-Path requirements.txt) { pip install -r requirements.txt }
+          $req = Get-ChildItem -Recurse -Filter "requirements.txt" | Select-Object -First 1
+          if ($req) { pip install -r $req.FullName }
           pip install pyinstaller pywin32 pillow pystray
 
       - name: Build Plync.exe (${{ matrix.name }})
         shell: pwsh
         run: |
+          $mainFile = Get-ChildItem -Recurse -Filter "main.py" | Select-Object -First 1
+          if (-not $mainFile) { Write-Error "main.py를 찾을 수 없습니다! 저장소에 소스 코드를 업로드했는지 확인하세요."; exit 1 }
+          Set-Location $mainFile.DirectoryName
           $argsList = @("--noconfirm", "--onefile", "--windowed", "--hidden-import=setup", "--name", "Plync-win-${{ matrix.name }}")
           if (Test-Path assets) { $argsList += @("--add-data", "assets;assets") }
           if (Test-Path sounds) { $argsList += @("--add-data", "sounds;sounds") }
           $argsList += "main.py"
           pyinstaller @argsList
-
-      - name: Package Zip (${{ matrix.name }})
-        shell: pwsh
-        run: |
-          Compress-Archive -Path "dist/Plync-win-${{ matrix.name }}.exe" -DestinationPath "Plync-${{ matrix.name }}.zip" -Force
+          Compress-Archive -Path "dist/Plync-win-${{ matrix.name }}.exe" -DestinationPath "$env:GITHUB_WORKSPACE/Plync-${{ matrix.name }}.zip" -Force
 
       - name: Upload to Release
         if: startsWith(github.ref, 'refs/tags/')
