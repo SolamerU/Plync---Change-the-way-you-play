@@ -1,4 +1,4 @@
-name: Build Windows Release
+name: Build Windows Executables
 
 on:
   push:
@@ -38,19 +38,25 @@ jobs:
           architecture: ${{ matrix.arch }}
 
       - name: Install dependencies
+        shell: pwsh
         run: |
           python -m pip install --upgrade pip
           if (Test-Path requirements.txt) { pip install -r requirements.txt }
-          pip install pyinstaller
+          pip install pyinstaller pywin32 pillow pystray
 
-      - name: Build Executable
-        run: |
-          pyinstaller --noconfirm --onefile --windowed --hidden-import=setup --add-data "assets;assets" --add-data "sounds;sounds" --name "Plync" main.py
-
-      - name: Package Zip
+      - name: Build Plync.exe (${{ matrix.name }})
         shell: pwsh
         run: |
-          Compress-Archive -Path dist/Plync.exe -DestinationPath "Plync-${{ matrix.name }}.zip" -Force
+          $argsList = @("--noconfirm", "--onefile", "--windowed", "--hidden-import=setup", "--name", "Plync-win-${{ matrix.name }}")
+          if (Test-Path assets) { $argsList += @("--add-data", "assets;assets") }
+          if (Test-Path sounds) { $argsList += @("--add-data", "sounds;sounds") }
+          $argsList += "main.py"
+          pyinstaller @argsList
+
+      - name: Package Zip (${{ matrix.name }})
+        shell: pwsh
+        run: |
+          Compress-Archive -Path "dist/Plync-win-${{ matrix.name }}.exe" -DestinationPath "Plync-${{ matrix.name }}.zip" -Force
 
       - name: Upload to Release
         if: startsWith(github.ref, 'refs/tags/')
